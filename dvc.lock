@@ -1,0 +1,70 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m smartmaintain.cli prepare
+    deps:
+    - path: data/ai4i2020.csv
+      hash: md5
+      md5: f0adaa9c5e25366c6df1cc2684479871
+      size: 522048
+    - path: src/smartmaintain/data.py
+      hash: md5
+      md5: ede3d4e1289b5f16c83378d4c53b631c
+      size: 1619
+    outs:
+    - path: build/test.csv
+      hash: md5
+      md5: e16ad5b15b8fd87b66668382e9dd8f4a
+      size: 59113
+    - path: build/train.csv
+      hash: md5
+      md5: 86678a41fbf022c4808276a84e28ef2b
+      size: 235988
+  fit:
+    cmd: python -m smartmaintain.cli fit
+    deps:
+    - path: build/test.csv
+      hash: md5
+      md5: e16ad5b15b8fd87b66668382e9dd8f4a
+      size: 59113
+    - path: build/train.csv
+      hash: md5
+      md5: 86678a41fbf022c4808276a84e28ef2b
+      size: 235988
+    - path: pyproject.toml
+      hash: md5
+      md5: 880ae901f2f7d109a056f7492a4708cc
+      size: 877
+    - path: src/smartmaintain/data.py
+      hash: md5
+      md5: ede3d4e1289b5f16c83378d4c53b631c
+      size: 1619
+    - path: src/smartmaintain/training.py
+      hash: md5
+      md5: e3e2709540180f497e69cb120a2b169a
+      size: 5072
+    outs:
+    - path: build/logistic_regression-cm.png
+      hash: md5
+      md5: f9f4a30c8746bd905391101f9fa09eff
+      size: 15605
+    - path: build/logistic_regression.joblib
+      hash: md5
+      md5: 40789e2b45549796af50225254397462
+      size: 1789
+    - path: build/metrics.json
+      hash: md5
+      md5: f958d723d1b02dc1912bd4264e64681a
+      size: 601
+    - path: build/precision-recall.png
+      hash: md5
+      md5: 2b2847a4e7684e172c94b71533088af9
+      size: 29384
+    - path: build/random_forest-cm.png
+      hash: md5
+      md5: 06a970fde16003dd53afaff9476f76b1
+      size: 16592
+    - path: build/random_forest.joblib
+      hash: md5
+      md5: 8d2305985820a69ae520e944234c81ed
+      size: 2016647

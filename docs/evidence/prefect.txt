@@ -1,0 +1,6 @@
+●         .112 97986803db54 prefect.task-run.Completed * ingest-8d8
+● 18:00:14.108 b09a31f3c96b prefect.task-run.Completed * reproduce-575
+●      :16.659 06da225e9e31 prefect.task-run.Completed * registry-f58
+●      :21.571 f7eb33a09070 prefect.task-run.Completed * observe-e28
+●         .585 7b1c98cfc9bf prefect.flow-run.Completed * fancy-husky
+Flow run finished successfully in 'Completed'.

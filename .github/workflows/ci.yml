@@ -1,0 +1,57 @@
+name: SmartMaintain CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+      MLFLOW_ENABLE_SYSTEM_METRICS_LOGGING: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install poetry==2.5.3
+      - run: poetry install --no-interaction
+      - run: poetry run ruff check src tests pipelines scripts && poetry run ruff format --check src tests pipelines scripts
+      - run: poetry run python -m smartmaintain.cli fetch
+      - run: poetry run dvc repro
+      - run: poetry run python -m smartmaintain.cli register
+      - run: poetry run pytest --cov=smartmaintain --cov=pipelines --cov-report=term-missing --cov-fail-under=76
+      - run: poetry run python -m smartmaintain.cli monitor --scenario temperature
+      - run: poetry run python scripts/cml_report.py
+      - name: Smoke test de l’image
+        run: |
+          docker compose up -d --build --wait
+          curl --fail http://localhost:8000/health
+          curl --fail -H 'Content-Type: application/json' -d '{"type":"M","air_k":298.1,"process_k":308.6,"rpm":1551,"torque_nm":42.8,"wear_min":0}' http://localhost:8000/predict
+          docker compose down
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultats
+          path: |
+            build/cml.md
+            build/metrics.json
+            build/precision-recall.png
+            build/drift-temperature.*
+  comment:
+    needs: platform
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: resultats
+          path: report
+      - uses: iterative/setup-cml@v2
+      - run: cml comment create --publish=false --target=pr/${{ github.event.pull_request.number }} report/cml.md
+        env:
+          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}

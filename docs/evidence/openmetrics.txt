@@ -1,0 +1,5 @@
+smartmaintain_drift_share{scenario="normal"} 0.0
+smartmaintain_drift_share{scenario="temperature"} 0.3333333333333333
+smartmaintain_drift_share{scenario="concept"} 0.0
+smartmaintain_readings_total 1.0
+smartmaintain_readings_created 1.7980488698490357e+09

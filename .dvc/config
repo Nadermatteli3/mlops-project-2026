@@ -2,3 +2,5 @@
     remote = storage
 ['remote "storage"']
     url = https://dagshub.com/killoa/SmartMaintain.dvc
+['remote "portable"']
+    url = ../../smartmaintain-dvc-cache

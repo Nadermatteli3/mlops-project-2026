@@ -1,0 +1,14 @@
+Name                            Stmts   Miss  Cover   Missing
+-------------------------------------------------------------
+pipelines/__init__.py               0      0   100%
+pipelines/flow.py                  26     26     0%   3-42
+src/smartmaintain/__init__.py       0      0   100%
+src/smartmaintain/api.py           61      0   100%
+src/smartmaintain/cli.py           16     16     0%   3-28
+src/smartmaintain/data.py          33      5    85%   32-33, 35, 38, 48
+src/smartmaintain/monitor.py       59      0   100%
+src/smartmaintain/training.py      72      0   100%
+-------------------------------------------------------------
+TOTAL                             267     47    82%
+Required test coverage of 76% reached. Total coverage: 82.40%
+11 passed, 19 warnings in 34.04s

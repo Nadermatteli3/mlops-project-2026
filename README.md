@@ -1,52 +1,67 @@
-# SmartMaintain MLOps — Machine Failure Detection
+# SmartMaintain
 
-Supervised binary classification on the AI4I 2020 Predictive Maintenance dataset (UCI, synthetic):
-given product type and five operating measurements, predict `Machine failure` (0/1) and its probability.
-Users: industrial maintenance teams.
+Projet de Ramzi Fridhi et Nader Matteli · MLOps & Industrialisation de l’IA · Haythem Ghazouani
 
-**Limitation:** the data is synthetic and describes failure under the recorded conditions. It defines no prediction
-horizon or remaining useful life, and the model is not validated for real industrial deployment.
+Le service classe un relevé de machine et renvoie une alerte de panne, un score et la version du modèle. Le jeu synthétique AI4I décrit l’état au moment du relevé. Le synopsis se trouve dans [SYNOPSIS.md](SYNOPSIS.md), le rapport dans [docs/Rapport_SmartMaintain.pdf](docs/Rapport_SmartMaintain.pdf) et le déroulé de soutenance dans [docs/DEMO.md](docs/DEMO.md).
 
-## Dataset
-Source: https://archive.ics.uci.edu/dataset/601/ai4i (file `ai4i2020.csv`, place it in `data/`).
-Verified locally: 10,000 rows, 14 columns, 0 missing values, 0 duplicate rows, 339 failures (3.39%), 9,661 non-failures.
-Inputs (only these six): `Type`, `Air temperature [K]`, `Process temperature [K]`, `Rotational speed [rpm]`, `Torque [Nm]`, `Tool wear [min]`.
-Excluded to prevent leakage: `UDI`, `Product ID`, `TWF`, `HDF`, `PWF`, `OSF`, `RNF`.
+## Démarrage sous Windows (PowerShell)
 
-## Install and run (Windows PowerShell; use `source .venv/bin/activate` on Linux/macOS)
+Prérequis : Python **3.12** accessible par `py -3.12`, Git et Docker Desktop en mode conteneurs Linux. Extraire entièrement le ZIP, conserver les deux dossiers côte à côte et ouvrir le sous-dossier **SmartMaintain**. Pour la première installation, prévoir Internet et plusieurs minutes.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1
+docker compose up --build -d --wait
+Invoke-RestMethod http://localhost:8000/health
 ```
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python eda.py            # prints stats, saves figures in reports/
-python train.py          # trains 2 models, logs 2 MLflow runs, saves models/ and reports/
-mlflow ui --backend-store-uri sqlite:///mlflow.db     # open http://127.0.0.1:5000
+
+Le script prépare un environnement Poetry séparé des anciens essais et vérifie les erreurs à chaque étape. Les commandes utilisent le chemin explicite des exécutables. Sur une extraction neuve, le script restaure aussi l’historique Git depuis le bundle livré. Dans un ancien clone utilisant déjà un autre Python, préférer une nouvelle extraction. Si le port 8000 est occupé, libérer le port ou changer le premier port du mapping Compose.
+
+### Démonstration rapide avec le modèle livré
+
+Avec Docker Desktop déjà démarré, `docker compose up --build -d --wait` fonctionne directement depuis le dossier du projet extrait. La recette de build inclut le modèle fourni sous `build/champion.joblib`. Pour la démonstration du Registry sur **votre machine**, exécuter aussi le script de préparation. L’interface Swagger est sur http://localhost:8000/docs.
+
+```powershell
+$releve = @{type='M'; air_k=298.1; process_k=308.6; rpm=1551; torque_nm=42.8; wear_min=0}
+Invoke-RestMethod http://localhost:8000/predict -Method Post -ContentType 'application/json' -Body ($releve | ConvertTo-Json)
 ```
-`data/ai4i2020.csv` is not stored in Git; it is versioned with DVC (pointer file `data/ai4i2020.csv.dvc`).
-DVC remote: DagsHub (`https://dagshub.com/killoa/SmartMaintain.dvc`). To fetch the data, set your own DagsHub
-credentials locally (never commit them), then pull:
+
+### Depuis un clone Git ou sur Linux
+
+Après installation de Poetry et de Python 3.12, lancer `poetry install`, puis `poetry run python -m smartmaintain.cli fetch`, `poetry run dvc repro` et `poetry run python -m smartmaintain.cli register`. Le téléchargement UCI vérifie l’empreinte du fichier contre le pointeur DVC. Le remote DagsHub `storage` provient du projet initial. Le remote `portable` du ZIP permet un `poetry run dvc pull -r portable` hors connexion après l’installation. Pour alimenter un nouveau remote local : `poetry run dvc push -r portable`.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  A["AI4I et empreinte DVC"] --> B["Partitions 80/20"]
+  B --> C["Validation croisée et apprentissage"]
+  C --> D["MLflow Registry"]
+  D --> E["Modèle versionné dans Docker"]
+  E --> F["API FastAPI"]
+  B --> G["Lots simulés"]
+  E --> H["Suivi du rappel"]
+  G --> H
+  G --> I["KS, PSI, chi-deux et Evidently"]
+  J["Prefect : work pool et CRON"] --> A
 ```
-dvc remote modify --local storage auth basic
-dvc remote modify --local storage user <dagshub-username>
-dvc remote modify --local storage password <dagshub-token>
-dvc pull
+
+Les étapes DVC reconstruisent les jeux d’entraînement/test et les artefacts. L’enregistrement MLflow est séparé de leur cache : un nouvel ordinateur recrée son propre Registry. La sélection utilise le F1 moyen de cinq plis stratifiés sur l’entraînement. Le paquet de service porte le même identifiant de run que la version enregistrée. Un modèle déjà chargé reste dans le processus jusqu’au redéploiement.
+
+## CI et vérifications
+
+```powershell
+.\.venv\Scripts\ruff.exe check src tests pipelines scripts
+.\.venv\Scripts\pytest.exe --cov=smartmaintain --cov=pipelines --cov-report=term-missing --cov-fail-under=76
 ```
-Fallback: download the CSV from the UCI link above into `data/`; `dvc status` should then report it up to date.
 
-Optional threshold tuning (Random Forest, threshold chosen on out-of-fold train predictions): `python threshold.py`
--> `reports/threshold_tuning.csv`. At threshold 0.32 test recall rises 0.66 -> 0.82 while precision falls 0.71 -> 0.54.
+La CI reconstruit le pipeline, teste les schémas, la parité des prédictions, le Registry, la dérive et le conteneur. Sur les PR internes, CML publie les chiffres et les courbes précision-rappel en Mermaid. L’artefact Actions contient aussi le PNG. Utiliser une branche du même dépôt pour la démo. Le job commentaire nécessite les droits d’écriture sur les PR. Après publication, utiliser le badge réel généré par GitHub dans Actions > SmartMaintain CI ; le résultat local est consigné dans le rapport.
 
-## Results (held-out 20% test set, seed 42, stratified split; failure class = positive)
-| Model | Precision | Recall | F1 | Avg. precision | Accuracy | CV F1 (5-fold, train only) |
-|---|---|---|---|---|---|---|
-| Logistic Regression (balanced, scaled) | 0.142 | 0.824 | 0.242 | 0.382 | 0.825 | 0.235 ± 0.010 |
-| Random Forest (200 trees, balanced) | 0.714 | 0.662 | 0.687 | 0.762 | 0.980 | 0.668 ± 0.043 |
+## Contenu et reproduction
 
-Random Forest was preferred on training-partition cross-validation; the test set was not used for selection.
-Always predicting "no failure" would already give 96.61% accuracy, so accuracy is only context.
-The test set holds 68 failures, so these figures are noisy. Evidence is in `reports/`.
+- `src/smartmaintain` : données, apprentissage, API, monitoring et CLI.
+- `pipelines/flow.py`, `prefect.yaml` : DAG, reprises et planification.
+- `build/` : artefacts reconstruits. La distribution ZIP contient aussi les résultats exécutés et les rapports HTML. Les objets DVC sont fournis dans le dossier frère.
+- `reports/`, `train.py`, `eda.py`, `threshold.py` : première version du projet, conservée pour comparaison. Les mesures finales sont celles de `build/metrics.json`.
+- `docs/evidence/` : extraits de résultats de la version finale. Les notes de publication se trouvent dans `docs/DEMO.md`.
 
-## Status
-Implemented: EDA, two baseline pipelines (Pipeline + ColumnTransformer), local MLflow tracking (SQLite), local Git, DVC data tracking with a DagsHub remote (data pushed).
-Planned (not done): GitHub remote, FastAPI, Docker, GitHub Actions CI/CD, Evidently monitoring, optional Prefect.
-Note: the model is logged to MLflow as a joblib artifact because MLflow's skops serializer rejected the Random Forest tree type.
+Source des données : [AI4I 2020 Predictive Maintenance Dataset, UCI](https://doi.org/10.24432/C5HS5C), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). La simulation de température et les étiquettes du scénario concept sont dérivées des partitions originales.

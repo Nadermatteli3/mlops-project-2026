@@ -1,0 +1,43 @@
+{
+  "features": {
+    "Air temperature [K]": {
+      "ks_p": 0.9978825302223162,
+      "psi": 0.0024235283263910456,
+      "drift": false
+    },
+    "Process temperature [K]": {
+      "ks_p": 0.6651832402447956,
+      "psi": 0.0065442842247003625,
+      "drift": false
+    },
+    "Rotational speed [rpm]": {
+      "ks_p": 0.7645162090736787,
+      "psi": 0.004517992127101551,
+      "drift": false
+    },
+    "Torque [Nm]": {
+      "ks_p": 0.4032153226355176,
+      "psi": 0.007836740455265214,
+      "drift": false
+    },
+    "Tool wear [min]": {
+      "ks_p": 0.20893086007671244,
+      "psi": 0.013351583100307643,
+      "drift": false
+    },
+    "Type": {
+      "chi2_p": 0.2683332352707775,
+      "drift": false
+    },
+    "wear_band": {
+      "chi2_p": 0.18944413957828718,
+      "drift": false
+    }
+  },
+  "drift_share": 0.0,
+  "critical": false,
+  "scenario": "normal",
+  "reference_recall": 0.4411764705882353,
+  "current_recall": 0.4411764705882353,
+  "performance_alert": false
+}
