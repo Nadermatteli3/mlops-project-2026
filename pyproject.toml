@@ -1,0 +1,25 @@
+[project]
+name = "smartmaintain"
+version = "1.0.0"
+description = "Détection de pannes industrielles et suivi MLOps"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+ "sqlalchemy==2.0.41","pandas==2.2.3","scikit-learn==1.6.1","mlflow==2.22.2","prefect>=3.4,<3.7","evidently==0.7.17",
+ "dvc>=3.60,<4","matplotlib>=3.8,<4","fastapi==0.119.1","pydantic==2.11.9","uvicorn==0.34.3",
+ "scipy>=1.13,<2","numpy>=1.26,<3","joblib>=1.4,<2","httpx==0.28.1","prometheus-client>=0.20,<1"
+]
+[tool.poetry]
+packages = [{include="smartmaintain",from="src"}, {include="pipelines"}]
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8,<10"
+pytest-cov = ">=6,<8"
+ruff = ">=0.9,<1"
+pre-commit = ">=4,<5"
+[build-system]
+requires = ["poetry-core>=2,<3"]
+build-backend = "poetry.core.masonry.api"
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+[tool.ruff]
+line-length = 100

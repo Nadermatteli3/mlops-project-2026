@@ -1,0 +1,18 @@
+name: smartmaintain
+prefect-version: 3.6.29
+build: []
+push: []
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: "{{ $SMARTMAINTAIN_PROJECT_DIR }}"
+deployments:
+  - name: hebdomadaire
+    entrypoint: pipelines/flow.py:training_flow
+    concurrency_limit: 1
+    parameters: {scenario: normal}
+    work_pool:
+      name: smartmaintain-process
+    schedules:
+      - cron: "0 8 * * 1"
+        timezone: Africa/Tunis
+        active: true

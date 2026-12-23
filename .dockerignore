@@ -1,0 +1,7 @@
+**
+!requirements-serving.txt
+!src/
+!src/smartmaintain/
+!src/smartmaintain/*.py
+!build/
+!build/champion.joblib

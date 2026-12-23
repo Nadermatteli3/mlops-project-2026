@@ -1,0 +1,12 @@
+stages:
+  prepare:
+    cmd: python -m smartmaintain.cli prepare
+    deps: [data/ai4i2020.csv, src/smartmaintain/data.py]
+    outs: [build/train.csv, build/test.csv]
+  fit:
+    cmd: python -m smartmaintain.cli fit
+    deps: [build/train.csv, build/test.csv, src/smartmaintain/training.py, src/smartmaintain/data.py, pyproject.toml]
+    outs: [build/random_forest.joblib, build/logistic_regression.joblib, build/precision-recall.png, build/random_forest-cm.png, build/logistic_regression-cm.png]
+    metrics:
+      - build/metrics.json:
+          cache: false

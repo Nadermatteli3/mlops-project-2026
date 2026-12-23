@@ -27,3 +27,11 @@ Thumbs.db
 # Temp / Office lock files
 *.tmp
 ~$*
+
+build/
+.coverage
+coverage.xml
+.ruff_cache/
+*.egg-info/
+.env
+.bootstrap/
